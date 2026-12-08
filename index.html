@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stok Gizi Puskesmas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clerical, trustworthy; a working tool for puskesmas nutrition staff.
+   IDEA: a stock card (kartu stok) from the pharmacy store room, each item a bottle whose fill shows what is left.
+   PICTURE: the live stock board itself, a row of item cards with fill gauges and expiry flags.
+   COLOUR and TYPE: navy ink on milk white, vitamin-syrup orange accent, red/amber only for warnings; Plus Jakarta Sans.
+   LAYOUT: modest title, tab bar, then the board; forms in one calm column; tables stack on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#0f1726);--card:light-dark(#ffffff,#172238);--ink:light-dark(#13213c,#e9eef7);
+--mute:light-dark(#5b6579,#9aa6bd);--line:light-dark(#e3e0d6,#2a3753);--nav:light-dark(#13315c,#0b1220);
+--acc:#f28c28;--accd:light-dark(#b85f0c,#ffb067);--ok:light-dark(#1d7a4a,#5fd39a);--warn:light-dark(#a86400,#ffc35c);
+--bad:light-dark(#b42318,#ff8a80);--warnbg:light-dark(#fff4dc,#3a2c10);--badbg:light-dark(#fde7e4,#3d1a1a);--okbg:light-dark(#e3f4ea,#13301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--nav);color:#fff;padding:22px max(5vw,16px) 0}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 4px;font-weight:800;text-wrap:balance}
+header p{margin:0 0 16px;color:#c9d4e8;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:transparent;color:#c9d4e8;border:0;border-radius:10px 10px 0 0;padding:12px 16px;font:600 15px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+h2{font-size:22px;margin:0 0 12px}
+.note{font-size:14px;color:var(--mute);margin:0 0 16px}
+.banner{padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:15px;background:var(--warnbg);color:var(--ink)}
+.banner:empty{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px;margin-bottom:28px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.bot{position:relative;width:44px;height:84px;border:2px solid var(--line);border-radius:10px 10px 12px 12px;overflow:hidden;background:light-dark(#f3f1ea,#0f1726)}
+.bot::before{content:"";position:absolute;left:12px;right:12px;top:-2px;height:8px;background:var(--line);border-radius:0 0 3px 3px;z-index:1}
+.bot i{position:absolute;left:0;right:0;bottom:0;background:var(--acc);transition:height .6s}
+.bot.low i{background:var(--warn)}.bot.zero i{background:var(--bad)}
+.it h3{font-size:15px;margin:0;line-height:1.25}
+.it .n{font-size:32px;font-weight:800;line-height:1.1;margin-top:6px;white-space:nowrap}
+.it .n small{font-size:14px;font-weight:600;color:var(--mute);margin-left:4px}
+.it .s{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;margin-top:6px;white-space:nowrap}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}
+.alerts{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:8px}
+.alerts li{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:10px;padding:10px 14px;font-size:15px}
+.alerts li.b{border-left-color:var(--bad)}
+#lpu li{border-left-color:var(--acc);display:flex;justify-content:space-between;align-items:center;gap:10px}
+form.f{max-width:620px;display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,select,textarea{font:16px/1.3 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1e2,#3a2610)}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--nav);color:#fff;font:700 15px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.pri{background:var(--acc);color:#1b1206}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.row label{min-width:180px}
+.msg{font-size:15px;font-weight:600}.msg.e{color:var(--bad)}.msg.o{color:var(--ok)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;background:light-dark(#f4f2ea,#1b2740)}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:800}
+.hide{display:none!important}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9}
+.dlg>div{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;max-width:420px;width:100%}
+.dlg .row{margin:14px 0 0;justify-content:end}
+@media(prefers-reduced-motion:reduce){.bot i{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header>
+<h1>Stok Vitamin &amp; Susu Program Gizi</h1>
+<p>Kartu stok puskesmas: barang masuk, keluar, sisa, dan peringatan kedaluwarsa.</p>
+<nav role="tablist">
+<button role="tab" data-v="stok" aria-selected="true">Posisi stok</button>
+<button role="tab" data-v="catat">Catat masuk / keluar</button>
+<button role="tab" data-v="riwayat">Riwayat</button>
+<button role="tab" data-v="rekap">Rekap bulanan</button>
+<button role="tab" data-v="barang">Daftar barang</button>
+</nav>
+</header>
+<main>
+<div class="banner" id="banner">Memuat data…</div>
+
+<section id="v-stok">
+<h2>Posisi stok hari ini</h2>
+<p class="note" id="today"></p>
+<div class="grid" id="cards"></div>
+<h2>Perlu perhatian</h2>
+<ul class="alerts" id="alerts"></ul>
+<h2>Sisa per batch</h2>
+<p class="note">Batch dengan kedaluwarsa terdekat sebaiknya dikeluarkan lebih dulu.</p>
+<div class="scroll"><table class="stack" id="tbatch"></table></div>
+</section>
+
+<section id="v-catat" class="hide">
+<h2 id="fT">Catat transaksi</h2>
+<p class="note hide" id="fEditNote">Anda sedang mengubah transaksi lama. Simpan untuk menerapkan perubahan, atau Batal.</p>
+<form class="f" id="fm" autocomplete="off">
+<div class="seg"><button type="button" id="jMasuk" aria-pressed="true">Barang masuk</button><button type="button" id="jKeluar" aria-pressed="false">Barang keluar</button></div>
+<div class="two">
+<label>Tanggal<input type="date" id="fTgl" required></label>
+<label>Barang<select id="fBrg" required></select></label>
+</div>
+<div class="two">
+<label><span>Jumlah <span id="fSat"></span></span><input type="number" id="fJml" min="1" step="1" inputmode="numeric" required></label>
+<label class="km">No. batch<input id="fBatch" placeholder="Lihat di kemasan"></label>
+<label class="kk hide">Ambil dari batch<select id="fBatchK"></select></label>
+</div>
+<div class="two km">
+<label>Tanggal kedaluwarsa<input type="date" id="fEd"></label>
+<label>Asal barang<input id="fAsal" list="asalList" placeholder="mis. Dinas Kesehatan"></label>
+</div>
+<div class="two kk hide">
+<label>Tujuan<select id="fTuj"><option>Distribusi ke sasaran</option><option>Distribusi ke pustu</option><option>Distribusi ke posyandu</option><option>Rusak / kedaluwarsa dimusnahkan</option><option>Dikembalikan</option><option>Lainnya</option></select></label>
+<label class="kp hide">Nama pustu<select id="fPustu"></select></label>
+<label class="kpen">Penerima / sasaran<input id="fPen" list="penList" placeholder="mis. Posyandu Melati, Ibu Siti"></label>
+</div>
+<div class="two">
+<label>Petugas<input id="fPtg" placeholder="Nama pencatat"></label>
+<label>Keterangan<input id="fKet"></label>
+</div>
+<div class="row" style="margin:0"><button class="btn pri" type="submit" id="fSave">Simpan</button><button class="btn alt hide" type="button" id="fBatal">Batal ubah</button><span class="msg" id="fMsg" role="status"></span></div>
+</form>
+<datalist id="asalList"></datalist><datalist id="penList"></datalist>
+</section>
+
+<section id="v-riwayat" class="hide">
+<h2>Riwayat transaksi</h2>
+<div class="row">
+<label>Barang<select id="rBrg"></select></label>
+<label>Bulan<input type="month" id="rBln"></label>
+<label>Cari<input id="rQ" placeholder="batch, penerima, petugas"></label>
+<button class="btn alt" id="rCsv" type="button">Unduh CSV</button>
+</div>
+<p class="msg o" id="rMsg" role="status"></p>
+<div class="scroll"><table class="stack" id="trw"></table></div>
+</section>
+
+<section id="v-rekap" class="hide">
+<h2>Rekap stok bulanan</h2>
+<div class="row">
+<label>Bulan<input type="month" id="kBln"></label>
+<button class="btn alt" id="kCsv" type="button">Unduh CSV</button>
+<button class="btn alt" id="kCopy" type="button">Salin tabel</button>
+<span class="msg o" id="kMsg"></span>
+</div>
+<div class="scroll"><table class="stack" id="trk"></table></div>
+<p class="note" style="margin-top:12px">Stok awal bulan = semua masuk dikurangi semua keluar sebelum tanggal 1. CSV bisa dibuka di Excel untuk laporan.</p>
+</section>
+
+<section id="v-barang" class="hide">
+<h2>Daftar barang</h2>
+<p class="note">Stok minimum dipakai untuk peringatan "perlu permintaan". Stok yang sudah ada di gudang saat mulai memakai aplikasi dicatat sebagai <b>Barang masuk</b> dengan asal "Stok awal".</p>
+<div class="scroll"><table class="stack" id="tbr"></table></div>
+<form class="f" id="fb" style="margin-top:18px">
+<h2 style="margin:0" id="fbT">Tambah barang</h2>
+<label>Nama barang<input id="bNama" required></label>
+<div class="two"><label>Satuan<input id="bSat" required placeholder="botol, kotak, sachet"></label><label>Stok minimum<input type="number" id="bMin" min="0" step="1" value="10"></label></div>
+<label>Sasaran<input id="bSas" placeholder="mis. Balita, Ibu hamil"></label>
+<div class="row" style="margin:0"><button class="btn pri" type="submit">Simpan barang</button><button class="btn alt hide" type="button" id="bBatal">Batal</button><span class="msg" id="bMsg"></span></div>
+</form>
+<h2 style="margin-top:32px">Daftar pustu</h2>
+<p class="note">Nama pustu ini muncul sebagai pilihan saat mencatat barang keluar dengan tujuan "Distribusi ke pustu".</p>
+<ul class="alerts" id="lpu"></ul>
+<form class="row" id="fpu"><label>Nama pustu baru<input id="puNama" placeholder="mis. Pustu Sukamaju"></label><button class="btn pri" type="submit">Tambah pustu</button><span class="msg" id="puMsg"></span></form>
+</section>
+</main>
+<div class="dlg hide" id="dlg"><div><p id="dlgT" style="margin:0"></p><div class="row"><button class="btn alt" id="dlgN">Batal</button><button class="btn" id="dlgY" style="background:var(--bad)">Hapus</button></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const fmtD=s=>s?pd(s).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
+const num=n=>Number(n||0).toLocaleString('id-ID');
+const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+const TODAY=ymd(new Date()), WARN_DAYS=90;
+const days=s=>Math.round((pd(s)-pd(TODAY))/864e5);
+let db=null, barang=[], trx=[], canWrite=true, loaded={b:false,t:false};
+let jenis='masuk', editId=null, editTrxId=null, pustu=[];
+const PUSTU='Distribusi ke pustu';
+
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- calculations ---------- */
+const brgById=id=>barang.find(b=>b.id===id);
+const sortedTrx=()=>[...trx].sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:String(a.dibuat).localeCompare(String(b.dibuat)));
+function stokOf(id,before){let s=0;for(const t of trx){if(t.barangId!==id)continue;if(before&&t.tgl>=before)continue;s+=t.jenis==='masuk'?+t.jumlah:-t.jumlah}return s}
+function batchesOf(id){const m=new Map();for(const t of trx){if(t.barangId!==id)continue;const k=t.batch||'(tanpa batch)';
+ if(!m.has(k))m.set(k,{batch:k,ed:'',masuk:0,keluar:0});const b=m.get(k);
+ if(t.jenis==='masuk'){b.masuk+=+t.jumlah;if(t.ed&&(!b.ed||t.ed<b.ed))b.ed=t.ed}else b.keluar+=+t.jumlah}
+ return[...m.values()].map(b=>({...b,sisa:b.masuk-b.keluar})).sort((a,b)=>(a.ed||'9999').localeCompare(b.ed||'9999'))}
+function availBatches(id){const o=editTrxId?trx.find(t=>t.id===editTrxId):null;
+ return batchesOf(id).map(x=>({...x,sisa:x.sisa+(o&&o.jenis==='keluar'&&o.barangId===id&&(o.batch||'(tanpa batch)')===x.batch?+o.jumlah:0)})).filter(x=>x.sisa>0)}
+function edTag(ed){if(!ed)return['t-warn','ED belum diisi'];const d=days(ed);
+ if(d<0)return['t-bad','Kedaluwarsa'];if(d<=WARN_DAYS)return['t-warn',`ED ${d} hari lagi`];return['t-ok','ED aman']}
+
+/* ---------- render ---------- */
+function renderStok(){
+ $('#today').textContent='Per '+fmtD(TODAY)+'. Peringatan kedaluwarsa muncul '+WARN_DAYS+' hari sebelum tanggal ED.';
+ if(!barang.length){$('#cards').innerHTML='<p class="note">Belum ada barang. Tambahkan di tab Daftar barang.</p>';}
+ else $('#cards').innerHTML=barang.map(b=>{const s=stokOf(b.id),min=+b.min||0;
+  const bs=batchesOf(b.id).filter(x=>x.sisa>0),near=bs.find(x=>x.ed);
+  const st=s<0?['t-bad','Cek: stok minus']:s===0?['t-bad','Habis']:s<=min?['t-warn','Perlu permintaan']:['t-ok','Cukup'];
+  const cap=Math.max(min*3,s,1),h=Math.max(0,Math.min(100,s/cap*100));
+  const et=near?edTag(near.ed):null;
+  return `<div class="it"><div class="bot ${s<=0?'zero':s<=min?'low':''}" aria-hidden="true"><i style="height:${h.toFixed(0)}%"></i></div>
+  <div><h3>${esc(b.nama)}</h3><div class="n">${num(s)}<small>${esc(b.satuan)}</small></div>
+  <div class="s">${esc(b.sasaran||'')}${b.sasaran?' · ':''}min. ${num(min)}</div>
+  <span class="tag ${st[0]}">${st[1]}</span>${near?` <span class="tag ${et[0]}" title="Batch ${esc(near.batch)}">${esc(et[1])}</span>`:''}</div></div>`}).join('');
+ const al=[];
+ for(const b of barang){const s=stokOf(b.id),min=+b.min||0;
+  if(s<=0)al.push(['b',`<b>${esc(b.nama)}</b> habis. Segera ajukan permintaan.`]);
+  else if(s<=min)al.push(['',`<b>${esc(b.nama)}</b> tinggal ${num(s)} ${esc(b.satuan)}, di bawah stok minimum ${num(min)}.`]);
+  for(const x of batchesOf(b.id)){if(x.sisa<=0||!x.ed)continue;const d=days(x.ed);
+   if(d<0)al.push(['b',`<b>${esc(b.nama)}</b> batch ${esc(x.batch)} sudah kedaluwarsa sejak ${fmtD(x.ed)}, sisa ${num(x.sisa)} ${esc(b.satuan)}. Pisahkan dan catat sebagai keluar (dimusnahkan).`]);
+   else if(d<=WARN_DAYS)al.push(['',`<b>${esc(b.nama)}</b> batch ${esc(x.batch)} kedaluwarsa ${fmtD(x.ed)} (${d} hari lagi), sisa ${num(x.sisa)} ${esc(b.satuan)}. Dahulukan distribusinya.`]);}}
+ $('#alerts').innerHTML=al.length?al.map(a=>`<li class="${a[0]}">${a[1]}</li>`).join(''):'<li style="border-left-color:var(--ok)">Tidak ada stok habis atau mendekati kedaluwarsa.</li>';
+ const rows=[];for(const b of barang)for(const x of batchesOf(b.id))if(x.sisa!==0)rows.push([b,x]);
+ $('#tbatch').innerHTML='<thead><tr><th>Barang</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Sisa</th><th>Status</th></tr></thead><tbody>'+
+  (rows.length?rows.map(([b,x])=>{const t=edTag(x.ed);return `<tr><td>${esc(b.nama)}</td><td>${esc(x.batch)}</td><td>${fmtD(x.ed)}</td><td class="r">${num(x.masuk)}</td><td class="r">${num(x.keluar)}</td><td class="r"><b>${num(x.sisa)}</b></td><td><span class="tag ${t[0]}">${esc(t[1])}</span></td></tr>`}).join('')
+  :'<tr><td colspan="7">Belum ada stok tercatat.</td></tr>')+'</tbody>';
+}
+function fillSelects(){
+ const opts=barang.map(b=>`<option value="${esc(b.id)}">${esc(b.nama)}</option>`).join('');
+ const cur=$('#fBrg').value;$('#fBrg').innerHTML=opts;if(cur&&brgById(cur))$('#fBrg').value=cur;
+ const rc=$('#rBrg').value;$('#rBrg').innerHTML='<option value="">Semua barang</option>'+opts;$('#rBrg').value=rc;
+ const uniq=f=>[...new Set(trx.map(t=>t[f]).filter(Boolean))].slice(0,50).map(v=>`<option value="${esc(v)}">`).join('');
+ $('#asalList').innerHTML=uniq('asal');$('#penList').innerHTML=uniq('penerima');
+ const pv=$('#fPustu').value;$('#fPustu').innerHTML=pustu.length?pustu.map(n=>`<option>${esc(n)}</option>`).join(''):'<option value="">Belum ada pustu, tambahkan di tab Daftar barang</option>';
+ if(pustu.includes(pv))$('#fPustu').value=pv;
+ $('#lpu').innerHTML=pustu.length?pustu.map((n,i)=>`<li><span>${esc(n)}</span>${canWrite?`<button class="btn alt sm" type="button" data-delpu="${i}">Hapus</button>`:''}</li>`).join(''):'<li>Belum ada pustu.</li>';
+ updForm();
+}
+function updForm(){
+ const b=brgById($('#fBrg').value);$('#fSat').textContent=b?'('+b.satuan+')':'';
+ $$('.km').forEach(e=>e.classList.toggle('hide',jenis!=='masuk'));$$('.kk').forEach(e=>e.classList.toggle('hide',jenis!=='keluar'));
+ const isPu=jenis==='keluar'&&$('#fTuj').value===PUSTU;$$('.kp').forEach(e=>e.classList.toggle('hide',!isPu));$$('.kpen').forEach(e=>e.classList.toggle('hide',isPu));
+ $('#jMasuk').setAttribute('aria-pressed',jenis==='masuk');$('#jKeluar').setAttribute('aria-pressed',jenis==='keluar');
+ if(b){const bs=availBatches(b.id);const prev=$('#fBatchK').value;
+  $('#fBatchK').innerHTML=bs.length?bs.map(x=>`<option value="${esc(x.batch)}">${esc(x.batch)} · sisa ${num(x.sisa)} · ED ${fmtD(x.ed)}</option>`).join(''):'<option value="">Stok kosong</option>';
+  if(bs.some(x=>x.batch===prev))$('#fBatchK').value=prev;}
+}
+function filtTrx(){const id=$('#rBrg').value,m=$('#rBln').value,q=$('#rQ').value.trim().toLowerCase();
+ return sortedTrx().reverse().filter(t=>(!id||t.barangId===id)&&(!m||t.tgl.startsWith(m))&&(!q||[t.batch,t.penerima,t.asal,t.petugas,t.ket,t.tujuan].join(' ').toLowerCase().includes(q)))}
+function renderRiwayat(){const L=filtTrx();
+ $('#trw').innerHTML='<thead><tr><th>Tanggal</th><th>Barang</th><th>Jenis</th><th class="r">Jumlah</th><th>Batch / ED</th><th>Asal / penerima</th><th>Petugas</th><th>Keterangan</th><th></th></tr></thead><tbody>'+
+ (L.length?L.slice(0,300).map(t=>{const b=brgById(t.barangId);return `<tr><td>${fmtD(t.tgl)}</td><td>${esc(b?b.nama:'(barang dihapus)')}</td>
+ <td><span class="tag ${t.jenis==='masuk'?'t-ok':'t-warn'}">${t.jenis==='masuk'?'Masuk':'Keluar'}</span></td><td class="r"><b>${num(t.jumlah)}</b> ${esc(b?b.satuan:'')}</td>
+ <td>${esc(t.batch||'-')}${t.ed?' · '+fmtD(t.ed):''}</td><td>${t.jenis==='masuk'?esc(t.asal||'-'):esc((t.tujuan?t.tujuan+': ':'')+(t.penerima||''))}</td>
+ <td>${esc(t.petugas||'')}</td><td>${esc(t.ket||'')}</td><td>${canWrite?`<button class="btn alt sm" data-edt="${esc(t.id)}">Ubah</button> <button class="btn alt sm" data-del="${esc(t.id)}">Hapus</button>`:''}</td></tr>`}).join('')
+ :'<tr><td colspan="9">Tidak ada transaksi untuk filter ini.</td></tr>')+'</tbody>'+(L.length>300?'<caption style="caption-side:bottom;padding:8px" class="note">Menampilkan 300 terbaru. Pakai filter bulan untuk melihat yang lain.</caption>':'');
+}
+function rekapRows(){const m=$('#kBln').value;if(!m)return[];const[y,mo]=m.split('-').map(Number);
+ const start=m+'-01',end=ymd(new Date(y,mo,0));
+ return barang.map(b=>{let ms=0,kl=0,n=0,pu=0;for(const t of trx){if(t.barangId!==b.id||t.tgl<start||t.tgl>end)continue;if(t.jenis==='masuk')ms+=+t.jumlah;else{kl+=+t.jumlah;if(t.tujuan===PUSTU)pu+=+t.jumlah;if(/^Distribusi/.test(t.tujuan||'Distribusi'))n++}}
+  const aw=stokOf(b.id,start);return{b,aw,ms,kl,pu,ak:aw+ms-kl,n}})}
+function renderRekap(){const R=rekapRows();
+ $('#trk').innerHTML='<thead><tr><th>Barang</th><th>Satuan</th><th class="r">Stok awal</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Ke pustu</th><th class="r">Sisa akhir</th><th class="r">Kali distribusi</th></tr></thead><tbody>'+
+ R.map(r=>`<tr><td>${esc(r.b.nama)}</td><td>${esc(r.b.satuan)}</td><td class="r">${num(r.aw)}</td><td class="r">${num(r.ms)}</td><td class="r">${num(r.kl)}</td><td class="r">${num(r.pu)}</td><td class="r"><b>${num(r.ak)}</b></td><td class="r">${num(r.n)}</td></tr>`).join('')+'</tbody>';}
+function renderBarang(){
+ $('#tbr').innerHTML='<thead><tr><th>Nama barang</th><th>Satuan</th><th>Sasaran</th><th class="r">Stok min.</th><th class="r">Sisa</th><th></th></tr></thead><tbody>'+
+ (barang.length?barang.map(b=>`<tr><td>${esc(b.nama)}</td><td>${esc(b.satuan)}</td><td>${esc(b.sasaran||'')}</td><td class="r">${num(b.min)}</td><td class="r">${num(stokOf(b.id))}</td>
+ <td>${canWrite?`<button class="btn alt sm" data-ed="${esc(b.id)}">Ubah</button> <button class="btn alt sm" data-delb="${esc(b.id)}">Hapus</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6">Belum ada barang.</td></tr>')+'</tbody>';}
+function renderAll(){barang.sort((a,b)=>(+a.urut||0)-(+b.urut||0)||String(a.nama).localeCompare(b.nama));fillSelects();renderStok();renderRiwayat();renderRekap();renderBarang();
+ $('#fSave').disabled=!canWrite;}
+
+/* ---------- views ---------- */
+function show(v){$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));}
+$$('nav button').forEach(b=>b.addEventListener('click',()=>{show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}));
+const h=location.hash.slice(1);if(['stok','catat','riwayat','rekap','barang'].includes(h))show(h);
+
+/* ---------- confirm dialog ---------- */
+let dlgCb=null;
+function ask(t,cb){$('#dlgT').textContent=t;dlgCb=cb;$('#dlg').classList.remove('hide');$('#dlgN').focus()}
+$('#dlgN').addEventListener('click',()=>{$('#dlg').classList.add('hide');dlgCb=null});
+$('#dlgY').addEventListener('click',()=>{$('#dlg').classList.add('hide');const c=dlgCb;dlgCb=null;c&&c()});
+
+/* ---------- storage helpers ---------- */
+const mem={barang:new Map(),transaksi:new Map()};
+async function put(col,id,data){if(db)await db.collection(col).doc(id).set(data);else{mem[col].set(id,{...data,id});sync()}}
+async function del(col,id){if(db)await db.collection(col).doc(id).delete();else{mem[col].delete(id);sync()}}
+async function savePustu(list){if(db)await db.doc('pengaturan/pustu').set({nama:list});else{pustu=list;renderAll()}}
+function sync(){barang=[...mem.barang.values()];trx=[...mem.transaksi.values()];renderAll()}
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const errText=e=>e&&e.code==='quota_exceeded'?'Penyimpanan penuh. Hubungi pengelola aplikasi.':e&&e.code==='invalid_argument'?'Anda tidak punya izin menyimpan di aplikasi ini.':'Gagal menyimpan, coba lagi.';
+
+/* ---------- transaction form ---------- */
+$('#fTgl').value=TODAY;$('#fPtg').value=ls.get('stokgizi.petugas')||'';
+$('#rBln').value='';$('#kBln').value=TODAY.slice(0,7);
+$('#jMasuk').addEventListener('click',()=>{jenis='masuk';updForm()});
+$('#jKeluar').addEventListener('click',()=>{jenis='keluar';updForm()});
+$('#fBrg').addEventListener('change',updForm);$('#fTuj').addEventListener('change',updForm);
+$('#fm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#fMsg');msg.className='msg e';
+ const b=brgById($('#fBrg').value),j=Number($('#fJml').value),tgl=$('#fTgl').value;
+ if(!b){msg.textContent='Pilih barang.';return}
+ if(!tgl){msg.textContent='Isi tanggal.';return}
+ if(!(j>0)||!Number.isInteger(j)){msg.textContent='Jumlah harus angka bulat lebih dari 0.';return}
+ const t={tgl,jenis,barangId:b.id,jumlah:j,petugas:$('#fPtg').value.trim(),ket:$('#fKet').value.trim(),dibuat:new Date().toISOString()};
+ if(jenis==='masuk'){t.batch=$('#fBatch').value.trim();t.ed=$('#fEd').value;t.asal=$('#fAsal').value.trim();
+  if(!t.ed){msg.textContent='Isi tanggal kedaluwarsa dari kemasan.';return}}
+ else{const bt=$('#fBatchK').value;const x=availBatches(b.id).find(y=>y.batch===bt);
+  if(!x||x.sisa<=0){msg.textContent='Tidak ada stok '+b.nama+' untuk dikeluarkan.';return}
+  if(j>x.sisa){msg.textContent=`Sisa batch ${x.batch} hanya ${num(x.sisa)} ${b.satuan}.`;return}
+  t.batch=x.batch==='(tanpa batch)'?'':x.batch;t.ed=x.ed;t.tujuan=$('#fTuj').value;t.penerima=$('#fPen').value.trim();
+  if(t.tujuan===PUSTU){t.penerima=$('#fPustu').value;if(!t.penerima){msg.textContent='Pilih nama pustu (tambahkan dulu di tab Daftar barang).';return}}}
+ const orig=editTrxId?trx.find(x=>x.id===editTrxId):null;
+ if(editTrxId&&!orig){msg.textContent='Transaksi ini sudah dihapus orang lain.';resetT();return}
+ if(orig&&orig.jenis==='masuk'){const ob=orig.batch||'(tanpa batch)',x=batchesOf(orig.barangId).find(y=>y.batch===ob);
+  const after=(x?x.sisa:0)-orig.jumlah+(jenis==='masuk'&&t.barangId===orig.barangId&&(t.batch||'(tanpa batch)')===ob?j:0);
+  if(after<0){msg.textContent=`Tidak bisa: sudah ${num(x.keluar)} dikeluarkan dari batch ${ob}. Ubah atau hapus transaksi keluarnya dulu.`;return}}
+ if(orig){t.dibuat=orig.dibuat;t.diubah=new Date().toISOString()}
+ ls.set('stokgizi.petugas',t.petugas);$('#fSave').disabled=true;msg.className='msg';msg.textContent='Menyimpan…';
+ try{const wasEdit=!!editTrxId;await put('transaksi',editTrxId||newId('t'),t);resetT();if(wasEdit){show('riwayat');$('#rMsg').textContent='Perubahan tersimpan.'}msg.className='msg o';msg.textContent=`Tersimpan: ${jenis==='masuk'?'masuk':'keluar'} ${num(j)} ${b.satuan} ${b.nama}.`;
+  $('#fJml').value='';$('#fKet').value='';if(jenis==='masuk'){$('#fBatch').value='';$('#fEd').value=''}else $('#fPen').value='';}
+ catch(err){msg.className='msg e';msg.textContent=errText(err)}
+ $('#fSave').disabled=!canWrite;});
+
+/* ---------- history / rekap ---------- */
+['#rBrg','#rBln','#rQ'].forEach(s=>$(s).addEventListener('input',renderRiwayat));
+$('#kBln').addEventListener('input',renderRekap);
+function resetT(){editTrxId=null;$('#fT').textContent='Catat transaksi';$('#fEditNote').classList.add('hide');$('#fBatal').classList.add('hide');$('#fSave').textContent='Simpan';
+ $('#fJml').value='';$('#fKet').value='';$('#fBatch').value='';$('#fEd').value='';$('#fPen').value='';$('#fTgl').value=TODAY;updForm()}
+$('#fBatal').addEventListener('click',()=>{resetT();$('#fMsg').textContent='';show('riwayat')});
+function startEdit(t){editTrxId=t.id;jenis=t.jenis;$('#fBrg').value=t.barangId;$('#fTgl').value=t.tgl;$('#fJml').value=t.jumlah;
+ $('#fPtg').value=t.petugas||'';$('#fKet').value=t.ket||'';$('#fBatch').value=t.batch||'';$('#fEd').value=t.ed||'';$('#fAsal').value=t.asal||'';
+ if(t.jenis==='keluar'){const o=[...$('#fTuj').options].find(x=>x.text===t.tujuan);$('#fTuj').value=o?o.text:'Lainnya';
+  if(t.tujuan===PUSTU&&t.penerima){if(!pustu.includes(t.penerima))$('#fPustu').insertAdjacentHTML('beforeend',`<option>${esc(t.penerima)}</option>`);$('#fPustu').value=t.penerima;$('#fPen').value=''}else $('#fPen').value=t.penerima||''}
+ updForm();if(t.jenis==='keluar')$('#fBatchK').value=t.batch||'(tanpa batch)';
+ $('#fT').textContent='Ubah transaksi';$('#fEditNote').classList.remove('hide');$('#fBatal').classList.remove('hide');$('#fSave').textContent='Simpan perubahan';$('#fMsg').textContent='';
+ show('catat');$('#fJml').focus()}
+$('#trw').addEventListener('click',e=>{const ed=e.target.dataset&&e.target.dataset.edt;if(ed){const t=trx.find(x=>x.id===ed);if(t){$('#rMsg').textContent='';startEdit(t)}return}
+ const id=e.target.dataset&&e.target.dataset.del;if(!id)return;const t=trx.find(x=>x.id===id);if(!t)return;const b=brgById(t.barangId);
+ ask(`Hapus transaksi ${t.jenis} ${num(t.jumlah)} ${b?b.satuan+' '+b.nama:''} tanggal ${fmtD(t.tgl)}? Sisa stok akan dihitung ulang.`,()=>del('transaksi',id).catch(()=>{}))});
+const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
+async function save(name,text,btn){const d=await use('downloads');
+ if(!d){try{await navigator.clipboard.writeText(text);$('#kMsg').textContent='Unduhan tidak tersedia di sini, isi CSV disalin ke clipboard.'}catch(e){}return}
+ try{await d.save({filename:name,data:new Blob([text],{type:'text/csv'})})}catch(e){}}
+$('#kCsv').addEventListener('click',()=>{const m=$('#kBln').value;const R=rekapRows();
+ save(`rekap-stok-${m}.csv`,csv([['Rekap stok bulan',m],[],['Barang','Satuan','Stok awal','Masuk','Keluar','Ke pustu','Sisa akhir','Kali distribusi'],...R.map(r=>[r.b.nama,r.b.satuan,r.aw,r.ms,r.kl,r.pu,r.ak,r.n])]))});
+$('#kCopy').addEventListener('click',async()=>{const R=rekapRows();const t=[['Barang','Satuan','Stok awal','Masuk','Keluar','Ke pustu','Sisa akhir','Kali distribusi'].join('\t'),...R.map(r=>[r.b.nama,r.b.satuan,r.aw,r.ms,r.kl,r.pu,r.ak,r.n].join('\t'))].join('\n');
+ try{await navigator.clipboard.writeText(t);$('#kMsg').textContent='Tabel disalin. Tempel di Excel atau Word.'}catch(e){$('#kMsg').textContent='Gagal menyalin.'}});
+$('#rCsv').addEventListener('click',()=>{const L=filtTrx();save('riwayat-stok.csv',csv([['Tanggal','Barang','Satuan','Jenis','Jumlah','Batch','Kedaluwarsa','Asal','Tujuan','Penerima','Petugas','Keterangan'],
+ ...L.map(t=>{const b=brgById(t.barangId)||{};return[t.tgl,b.nama,b.satuan,t.jenis,t.jumlah,t.batch,t.ed,t.asal,t.tujuan,t.penerima,t.petugas,t.ket]})]))});
+
+/* ---------- barang form ---------- */
+function resetB(){editId=null;$('#fb').reset();$('#bMin').value=10;$('#fbT').textContent='Tambah barang';$('#bBatal').classList.add('hide')}
+$('#bBatal').addEventListener('click',resetB);
+$('#tbr').addEventListener('click',e=>{const d=e.target.dataset||{};
+ if(d.ed){const b=brgById(d.ed);if(!b)return;editId=b.id;$('#bNama').value=b.nama;$('#bSat').value=b.satuan;$('#bMin').value=b.min;$('#bSas').value=b.sasaran||'';
+  $('#fbT').textContent='Ubah barang';$('#bBatal').classList.remove('hide');$('#bNama').focus()}
+ if(d.delb){const b=brgById(d.delb);if(!b)return;const n=trx.filter(t=>t.barangId===b.id).length;
+  if(n){$('#bMsg').className='msg e';$('#bMsg').textContent=`${b.nama} sudah punya ${n} transaksi, tidak bisa dihapus.`;return}
+  ask(`Hapus ${b.nama} dari daftar barang?`,()=>del('barang',b.id).catch(()=>{}))}});
+$('#fb').addEventListener('submit',async e=>{e.preventDefault();const m=$('#bMsg');
+ const old=editId?brgById(editId):null;
+ const d={nama:$('#bNama').value.trim(),satuan:$('#bSat').value.trim(),min:Math.max(0,Number($('#bMin').value)||0),sasaran:$('#bSas').value.trim(),urut:old?old.urut:barang.length+1};
+ if(!d.nama||!d.satuan){m.className='msg e';m.textContent='Isi nama dan satuan.';return}
+ try{await put('barang',editId||newId('b'),d);m.className='msg o';m.textContent='Barang tersimpan.';resetB()}catch(err){m.className='msg e';m.textContent=errText(err)}});
+
+$('#fpu').addEventListener('submit',async e=>{e.preventDefault();const n=$('#puNama').value.trim(),m=$('#puMsg');
+ if(!n)return;if(pustu.some(x=>x.toLowerCase()===n.toLowerCase())){m.className='msg e';m.textContent='Nama pustu sudah ada.';return}
+ try{await savePustu([...pustu,n]);$('#puNama').value='';m.className='msg o';m.textContent='Pustu ditambahkan.'}catch(err){m.className='msg e';m.textContent=errText(err)}});
+$('#lpu').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.delpu;if(i===undefined)return;const n=pustu[+i];
+ ask(`Hapus ${n} dari daftar pustu? Transaksi lama ke pustu ini tetap tersimpan.`,()=>savePustu(pustu.filter(x=>x!==n)).catch(()=>{}))});
+/* ---------- connect ---------- */
+renderAll();
+const timer=setTimeout(()=>{if(!(loaded.b&&loaded.t))$('#banner').textContent='Data belum bisa dimuat. Periksa koneksi internet; halaman akan memuat otomatis begitu tersambung.'},10000);
+function ready(){if(loaded.b&&loaded.t){clearTimeout(timer);$('#banner').textContent=canWrite?'':'Anda hanya bisa melihat data. Minta akses Contributor kepada pemilik untuk mencatat.'}}
+(async()=>{
+ db=await use('db');
+ if(!db){clearTimeout(timer);$('#banner').textContent='Penyimpanan data tidak tersedia di tampilan ini. Data yang dicatat sekarang tidak akan tersimpan. Buka halaman ini di claude.ai dalam keadaan masuk (login).';return}
+ const u=await use('user');
+ if(u&&u.can){try{const c=await u.can('data.write');if(c===false)canWrite=false}catch(e){}}
+ const fail=e=>{if(e&&e.code==='revoked')return;$('#banner').textContent='Koneksi data terputus. Muat ulang halaman nanti.'};
+ db.collection('barang').onSnapshot(s=>{barang=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)loaded.b=true;ready();renderAll()},fail);
+ db.doc('pengaturan/pustu').onSnapshot(d=>{const v=d.exists?d.data().nama:[];pustu=Array.isArray(v)?v.filter(x=>typeof x==='string'):[];renderAll()},fail);
+ db.collection('transaksi').onSnapshot(s=>{trx=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)loaded.t=true;ready();renderAll()},fail);
+})();
+}
+</script>
+</body>
+</html>
